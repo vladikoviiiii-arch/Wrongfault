@@ -1,0 +1,30 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wrongfault: runtime bug and error tracker</title><link rel="icon" href="wfmark.svg"><link rel="stylesheet" href="theme.css">
+<style>body{height:auto}.w{max-width:980px;margin:0 auto;padding:0 24px}
+nav{display:flex;align-items:center;gap:20px;padding:18px 0}nav img{width:30px}nav b{font-size:17px;margin-right:auto}nav a{color:var(--mute);text-decoration:none}
+.hero{display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:center;padding:72px 0 64px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:0 0 18px;letter-spacing:-.5px}.hero p{color:var(--mute);font-size:18px;max-width:40ch}
+.dl{display:inline-block;margin-top:22px;padding:13px 26px;font-size:16px;text-decoration:none;border-radius:6px}.hero small{display:block;margin-top:12px;color:var(--mute)}
+.hero img{width:100%;max-width:300px;justify-self:center}
+section{padding:56px 0;border-bottom:1px solid var(--line)}h2{font-size:26px;margin:0 0 24px}
+ol.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:0;margin:0;list-style:none;counter-reset:s}
+.flow li{counter-increment:s;border-top:3px solid var(--green);padding-top:12px}.flow li:nth-child(3){border-color:var(--orange)}.flow li:last-child{border-color:var(--green)}
+.flow li::before{content:"Step " counter(s);color:var(--mute);font-size:13px}.flow b{display:block;font-size:18px;margin:2px 0 6px}.flow span{color:var(--mute)}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 48px}.g h3{margin:0 0 4px;font-size:16px}.g p{margin:0;color:var(--mute)}
+code{font-family:var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+footer{padding:32px 0;color:var(--mute)}@media(max-width:760px){.hero,.g{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.hero img{max-width:140px;justify-self:start}}
+</style></head><body><div class="w">
+<nav><img src="wfmark.svg" alt="Wrongfault logo"><b>Wrongfault</b><a href="#how">How it works</a><a href="#features">Features</a><a href="#install">Install</a></nav>
+<div class="hero"><div><h1>Catch the bug while the program is still running.</h1><p>Wrongfault watches the app, script, or game you choose and lists every error and crash it hits, with stack traces and timestamps.</p>
+<a class="btn primary dl" id="dl" href="wrongfault.zip">Download Wrongfault</a><small>Windows and Linux. Needs Node.js 18 or newer.</small></div>
+<img src="wfmark.svg" alt="Wrongfault logo, a green bar and an orange warning triangle"></div>
+<section id="how"><h2>Open, Run, Select Window, Run</h2><ol class="flow"><li><b>Open</b><span>Wrongfault starts idle and does nothing in the background.</span></li><li><b>Run</b><span>Starts the session and opens the window picker.</span></li><li><b>Select Window</b><span>Pick a running window, or have Wrongfault launch your program.</span></li><li><b>Run again</b><span>Confirms the target and begins tracking. Stop ends it.</span></li></ol></section>
+<section id="features"><h2>What you get</h2><div class="g">
+<div><h3>Live error feed</h3><p>Timestamp, severity, type, message, and an expandable stack trace for each capture.</p></div>
+<div><h3>Four severity levels</h3><p>Fatal, Error, Warning, and Info, with a filter to hide the noise.</p></div>
+<div><h3>Launch it for me</h3><p>Type <code>python game.py</code> and Wrongfault runs it and reads every error and exit code.</p></div>
+<div><h3>Understands your stack</h3><p>Python, Node, Unity, Godot, C, C++, and C#.</p></div>
+<div><h3>Save or clear</h3><p>Export the session as JSON, CSV, or TXT, or clear the feed in one click.</p></div>
+<div><h3>Shortcuts that stay out of the way</h3><p>Global start, stop, and open keys that avoid common editor shortcuts, and you can rebind them.</p></div></div></section>
+<section id="install"><h2>Install</h2><ol><li>Download and unzip the package.</li><li>Run <code>Setup.bat</code> on Windows or <code>./setup.sh</code> on Linux.</li><li>Choose where to install. The wizard creates the folder and the <b>readmewf</b> handbook.</li><li>Launch Wrongfault and follow the four-step workflow above.</li></ol></section>
+<footer>Wrongfault is only active while the app is open and a run session is started.</footer></div></body></html>
