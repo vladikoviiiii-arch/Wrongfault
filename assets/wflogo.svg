@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 700 700" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g transform="matrix(1,0,0,1,-100.092062,-0)">
+        <g transform="matrix(6.902653,0,0,6.902653,-1860.393761,-2006.77689)">
+            <text x="297.372px" y="360.73px" style="font-family:'YuGothic-Bold', 'Yu Gothic', sans-serif;font-weight:700;font-size:50px;fill:rgb(23,176,0);">W</text>
+        </g>
+        <g transform="matrix(6.902653,0,-1.442652,6.902653,-1769.88516,-236.271692)">
+            <text x="341.314px" y="104.234px" style="font-family:'YuGothic-Bold', 'Yu Gothic', sans-serif;font-weight:700;font-size:50px;fill:rgb(23,176,0);">F</text>
+        </g>
+    </g>
+    <g transform="matrix(1,0,0,1.689462,0,-229.164024)">
+        <rect x="350" y="328.029" width="133.704" height="21.971" style="fill:rgb(23,176,0);"/>
+    </g>
+    <g transform="matrix(1,0,-0.2692,1,117.061151,0)">
+        <g transform="matrix(1.25,0,0,1,-159.188526,0)">
+            <path d="M514.314,392.785L557.234,483.891L471.394,483.891L514.314,392.785Z" style="fill:rgb(255,124,0);"/>
+        </g>
+        <g transform="matrix(1.773258,0,0,1.773258,112.050354,271.316261)">
+            <text x="200.591px" y="116.873px" style="font-family:'YuGothic-Bold', 'Yu Gothic', sans-serif;font-weight:700;font-size:50px;fill:white;">!</text>
+        </g>
+    </g>
+</svg>
