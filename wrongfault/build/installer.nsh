@@ -1,15 +1,10 @@
 !include nsDialogs.nsh
 !include LogicLib.nsh
 
-!macro customHeader
-  !ifndef BUILD_UNINSTALLER
-    Var /GLOBAL WfDeskCheck
-    Var /GLOBAL WfDeskState
-  !endif
-!macroend
-
 !macro customPageAfterChangeDir
   !ifndef BUILD_UNINSTALLER
+    Var WfDeskCheck
+    Var WfDeskState
     Function WfDeskPage
       nsDialogs::Create 1018
       Pop $0
