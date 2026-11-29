@@ -1,0 +1,94 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wrongfault</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="theme.css"><style>
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header img{width:30px;height:30px}header h1{font-size:17px;margin:0 6px 0 0;letter-spacing:.2px}.sp{flex:1}
+.strip{display:flex;gap:36px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.strip small{display:block;color:var(--mute)}.strip b{font-weight:600}#timer{font:600 20px var(--mono)}
+main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+#feed{flex:1;overflow:auto;padding:8px 20px}
+.empty{color:var(--mute);padding:48px 0;text-align:center}
+.row{border-bottom:1px solid var(--line)}.row summary{display:grid;grid-template-columns:84px 72px 190px 1fr;gap:12px;padding:9px 0;cursor:pointer;list-style:none}
+.row summary::-webkit-details-marker{display:none}.time{color:var(--mute);font-family:var(--mono);font-size:12px}
+.type{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msg{word-break:break-word}
+.sev{font-weight:600}.Info{color:var(--blue)}.Warning{color:var(--yellow)}.Error{color:var(--orange)}.Fatal{color:var(--red)}
+.row pre{margin:0 0 12px 96px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;font:12px/1.55 var(--mono);white-space:pre-wrap;overflow:auto}
+footer{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--line);background:var(--panel)}#note{color:var(--mute)}
+.ov{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center}.ov.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;width:min(620px,92vw);max-height:88vh;overflow:auto;padding:22px}
+.card h2{margin:0 0 14px;font-size:16px}.card h3{margin:20px 0 8px;font-size:13px;color:var(--mute);font-weight:600}
+#wins{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:8px}
+#wins div{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}#wins div:hover{background:var(--bg)}#wins small{color:var(--mute)}
+.f{display:grid;grid-template-columns:190px 1fr;gap:10px;align-items:center;margin:9px 0}.f.h{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+</style></head><body>
+<header><img src="../assets/wfmark.svg" alt="Wrongfault logo"><h1>Wrongfault</h1><span id="status" class="badge idle">Idle</span><span class="sp"></span>
+<button class="btn" id="pick">Select Window</button><button class="btn primary" id="run">Run</button>
+<button class="btn" id="hb">Handbook</button><button class="btn" id="set">Settings</button></header>
+<div class="strip"><div><small>Target window</small><b id="tgt">None selected</b></div><div><small>Session time</small><span id="timer">00:00:00</span></div><div><small>Captured</small><b id="count">0</b></div></div>
+<main><div id="feed"></div></main>
+<footer><button class="btn" id="save">Save log</button><button class="btn" id="clear">Clear log</button><span id="note"></span></footer>
+
+<div class="ov" id="pk"><div class="card"><h2>Select Window</h2>
+ <input type="text" id="q" placeholder="Filter running windows"><div id="wins"></div>
+ <h3>Extra log file to watch (optional)</h3><input type="text" id="lf" placeholder="/path/to/game.log">
+ <h3>Or let Wrongfault launch it for you</h3><div class="f"><span>Command</span><input type="text" id="cmd" placeholder="python game.py"></div>
+ <div class="f"><span>Working folder (optional)</span><input type="text" id="cwd"></div>
+ <div class="f h"><button class="btn" id="pc">Cancel</button><button class="btn" id="rf">Refresh</button><button class="btn primary" id="pl">Use launch command</button></div></div></div>
+
+<div class="ov" id="st"><div class="card"><h2>Settings</h2>
+ <div class="f"><span>Theme</span><select id="s_theme"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+ <div class="f"><span>Auto-clear logs on Run</span><input type="checkbox" id="s_autoClear"></div>
+ <div class="f"><span>Auto-scroll live feed</span><input type="checkbox" id="s_autoScroll"></div>
+ <div class="f"><span>Show severity</span><select id="s_minSeverity"><option value="Info">All (Info and above)</option><option value="Warning">Warning and above</option><option value="Error">Error and above</option><option value="Fatal">Fatal only</option></select></div>
+ <div class="f"><span>Default export format</span><select id="s_exportFormat"><option value="json">JSON</option><option value="csv">CSV</option><option value="txt">TXT</option></select></div>
+ <div class="f"><span>Export folder</span><div style="display:flex;gap:6px"><input type="text" id="s_exportDir" placeholder="Ask me every time"><button class="btn" id="bd">Browse</button></div></div>
+ <h3>Shortcuts (global, e.g. Ctrl+Alt+Shift+R)</h3>
+ <div class="f"><span>Run</span><input type="text" id="h_run"></div><div class="f"><span>Stop</span><input type="text" id="h_stop"></div><div class="f"><span>Open Wrongfault</span><input type="text" id="h_open"></div>
+ <div class="f h"><button class="btn" id="oh">Open readmewf</button><button class="btn primary" id="sc">Done</button></div></div></div>
+<script>
+const $=s=>document.querySelector(s),rank={Info:0,Warning:1,Error:2,Fatal:3};
+let S,st='idle',target=null,entries=[],t0=0,tick,wins=[];
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const fmt=ms=>{const s=Math.floor(ms/1e3);return[s/3600|0,s/60%60|0,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
+function setStatus(x){st=x;$('#status').textContent={idle:'Idle',selecting:'Selecting Window',running:'Running'}[x];$('#status').className='badge '+x;
+ $('#run').textContent=x==='running'?'Stop':'Run';$('#run').className='btn '+(x==='running'?'danger':'primary');$('#pick').disabled=x==='running'}
+function setTarget(t){target=t;$('#tgt').textContent=t?(t.kind==='launch'?'Launch: '+t.cmd:`${t.name} (pid ${t.pid}) ${t.title}`):'None selected'}
+function vis(){return entries.filter(e=>rank[e.sev]>=rank[S.minSeverity])}
+function row(e){const d=document.createElement('details');d.className='row';
+ d.innerHTML=`<summary><span class="time">${new Date(e.time).toLocaleTimeString()}</span><span class="sev ${e.sev}">${e.sev}</span><span class="type">${esc(e.type)}</span><span class="msg">${esc(e.msg)}</span></summary><pre>${esc(e.detail.join('\n')||'No stack trace captured.')}\nsource: ${esc(e.src)}</pre>`;return d}
+function render(){const f=$('#feed');f.innerHTML='';const v=vis();if(!v.length)f.innerHTML='<div class="empty">No errors captured yet. Press Run, pick a window, then press Run again.</div>';
+ v.forEach(e=>f.append(row(e)));$('#count').textContent=v.length;if(S.autoScroll)f.scrollTop=f.scrollHeight}
+function clearLog(){entries=[];render()}
+async function start(){if(S.autoClear)clearLog();await wf.start(target);t0=Date.now();clearInterval(tick);tick=setInterval(()=>$('#timer').textContent=fmt(Date.now()-t0),500);setStatus('running')}
+async function stop(){if(st!=='running')return;await wf.stop();clearInterval(tick);setTarget(null);setStatus('idle')}
+function runBtn(){if(st==='running')return stop();if(!target)return openPick();start()}
+async function openPick(){setStatus('selecting');$('#pk').classList.add('on');refresh()}
+function closePick(){$('#pk').classList.remove('on');if(!target)setStatus('idle')}
+async function refresh(){$('#wins').innerHTML='<div>Loading windows...</div>';const r=await wf.listWindows();
+ if(!r.ok){$('#wins').innerHTML=`<div>${esc(r.error)}</div>`;return}
+ wins=r.list.filter(w=>w.title!=='Wrongfault');showWins()}
+function showWins(){const q=$('#q').value.toLowerCase(),b=$('#wins');b.innerHTML='';
+ wins.filter(w=>(w.title+w.name).toLowerCase().includes(q)).forEach(w=>{const d=document.createElement('div');d.innerHTML=`${esc(w.title)} <small>${esc(w.name)}, pid ${w.pid}</small>`;
+  d.onclick=()=>{setTarget({kind:'window',...w,logs:$('#lf').value?[$('#lf').value]:[]});$('#pk').classList.remove('on')};b.append(d)});
+ if(!b.children.length)b.innerHTML='<div>No matching windows.</div>'}
+$('#q').oninput=showWins;$('#rf').onclick=refresh;$('#pc').onclick=closePick;
+$('#pl').onclick=()=>{if(!$('#cmd').value.trim())return;setTarget({kind:'launch',cmd:$('#cmd').value.trim(),cwd:$('#cwd').value.trim()});$('#pk').classList.remove('on')};
+$('#run').onclick=runBtn;$('#pick').onclick=openPick;$('#clear').onclick=clearLog;$('#hb').onclick=$('#oh').onclick=()=>wf.handbook();
+$('#save').onclick=async()=>{const f=S.exportFormat,v=entries;let c;
+ if(f==='json')c=JSON.stringify(v,null,2);
+ else if(f==='csv')c='time,severity,type,message,details\n'+v.map(e=>[new Date(e.time).toISOString(),e.sev,e.type,e.msg,e.detail.join(' | ')].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+ else c=v.map(e=>`[${new Date(e.time).toISOString()}] ${e.sev.toUpperCase()} ${e.type}: ${e.msg}\n${e.detail.join('\n')}`).join('\n\n');
+ const p=await wf.save({content:c,ext:f});$('#note').textContent=p?'Saved to '+p:''};
+const keys=['theme','autoClear','autoScroll','minSeverity','exportFormat','exportDir'];
+function fill(){keys.forEach(k=>{const e=$('#s_'+k);e.type==='checkbox'?e.checked=S[k]:e.value=S[k]});['run','stop','open'].forEach(k=>$('#h_'+k).value=S.hotkeys[k]);document.documentElement.dataset.theme=S.theme}
+async function saveSet(){keys.forEach(k=>{const e=$('#s_'+k);S[k]=e.type==='checkbox'?e.checked:e.value});['run','stop','open'].forEach(k=>S.hotkeys[k]=$('#h_'+k).value.trim());
+ document.documentElement.dataset.theme=S.theme;await wf.setSettings(S);render()}
+document.querySelectorAll('#st input,#st select').forEach(e=>e.onchange=saveSet);
+$('#set').onclick=()=>$('#st').classList.add('on');$('#sc').onclick=()=>$('#st').classList.remove('on');
+$('#bd').onclick=async()=>{const d=await wf.pickDir();if(d){$('#s_exportDir').value=d;saveSet()}};
+wf.onEntry(e=>{entries.push(e);if(rank[e.sev]>=rank[S.minSeverity]){const f=$('#feed');if(f.querySelector('.empty'))f.innerHTML='';f.append(row(e));$('#count').textContent=vis().length;if(S.autoScroll)f.scrollTop=f.scrollHeight}});
+wf.onEnded(()=>{clearInterval(tick);setTarget(null);setStatus('idle')});
+wf.onHotkey(a=>a==='run'?runBtn():stop());
+wf.getSettings().then(s=>{S=s;fill();render()});
+</script></body></html>
