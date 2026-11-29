@@ -1,57 +1,58 @@
 {
- "name": "wrongfault",
- "version": "1.0.0",
- "description": "Runtime bug and error tracker",
- "main": "main.js",
- "scripts": {
-  "start": "electron .",
-  "setup": "electron . --setup",
-  "dist": "electron-builder"
- },
- "devDependencies": {
-  "electron": "^31.0.0",
-  "electron-builder": "^25.0.0"
- },
- "author": "Wrongfault",
- "build": {
-  "appId": "com.wrongfault.app",
-  "productName": "Wrongfault",
-  "files": [
-   "main.js",
-   "preload.js",
-   "tracker.js",
-   "app/**",
-   "assets/**"
-  ],
-  "extraResources": [
-   {
-    "from": "readmewf.html",
-    "to": "readmewf.html"
-   },
-   {
-    "from": "app/theme.css",
-    "to": "app/theme.css"
-   },
-   {
-    "from": "assets/wfmark.svg",
-    "to": "assets/wfmark.svg"
-   }
-  ],
-  "win": {
-   "target": "nsis",
-   "artifactName": "Wrongfault-Setup.${ext}",
-   "icon": "build/icon.ico"
+  "name": "wrongfault",
+  "version": "1.0.0",
+  "description": "Runtime bug and error tracker",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "setup": "electron . --setup",
+    "dist": "electron-builder"
   },
-  "nsis": {
-   "oneClick": false,
-   "allowToChangeInstallationDirectory": true,
-   "createDesktopShortcut": false,
-   "createStartMenuShortcut": true
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^25.0.0"
   },
-  "linux": {
-   "target": "AppImage",
-   "category": "Development",
-   "artifactName": "Wrongfault.${ext}"
+  "author": "Wrongfault",
+  "build": {
+    "appId": "com.wrongfault.app",
+    "productName": "Wrongfault",
+    "files": [
+      "main.js",
+      "preload.js",
+      "tracker.js",
+      "app/**",
+      "assets/**"
+    ],
+    "extraResources": [
+      {
+        "from": "readmewf.html",
+        "to": "readmewf.html"
+      },
+      {
+        "from": "app/theme.css",
+        "to": "app/theme.css"
+      },
+      {
+        "from": "assets/wfmark.svg",
+        "to": "assets/wfmark.svg"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "Wrongfault-Setup.${ext}",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "warningsAsErrors": false
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Development",
+      "artifactName": "Wrongfault.${ext}"
+    }
   }
- }
 }
