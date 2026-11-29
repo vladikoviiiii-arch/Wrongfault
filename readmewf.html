@@ -1,0 +1,42 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>readmewf - Wrongfault handbook</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app/theme.css">
+<style>body{height:auto}main{max-width:72ch;margin:0 auto;padding:40px 24px 80px;font-size:15px;line-height:1.65}
+h1{font-size:28px}h2{margin-top:40px;font-size:20px;border-bottom:1px solid var(--line);padding-bottom:6px}h3{font-size:15px;margin-top:24px}
+code,pre{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:4px}code{padding:1px 5px}pre{padding:12px;overflow:auto}
+td,th{border-bottom:1px solid var(--line);padding:6px 12px 6px 0;text-align:left;vertical-align:top}img{width:44px}</style></head><body><main>
+<img src="assets/wfmark.svg" alt="Wrongfault logo"><h1>readmewf: the Wrongfault handbook</h1>
+<p>Wrongfault tracks bugs and runtime errors in code, apps, and games while they run. It is only active when the app is open and you have started a run session. When it is closed or idle, it does nothing.</p>
+<h2>1. Install</h2>
+<h3>Windows</h3>
+<ol><li>Download <code>Wrongfault-Setup.exe</code> from the Wrongfault website.</li>
+<li>Double-click it. If Windows warns about an unknown publisher, click <b>More info</b>, then <b>Run anyway</b>. The installer is not code-signed yet.</li>
+<li>Choose where to install in the setup wizard and finish it.</li>
+<li>Open Wrongfault from the Start menu or the desktop shortcut.</li></ol>
+<p>You do not need Node.js or anything else. This handbook (<code>readmewf.html</code>) is installed in the <code>resources</code> folder inside your install location, and you can also open it from the <b>Handbook</b> button in the app.</p>
+<h3>Linux</h3>
+<ol><li>Download <code>Wrongfault.AppImage</code>.</li><li>Make it executable: <code>chmod +x Wrongfault.AppImage</code></li><li>Run it: <code>./Wrongfault.AppImage</code></li></ol>
+<p>Install <code>wmctrl</code> so the window picker works (<code>sudo apt install wmctrl</code>, <code>sudo dnf install wmctrl</code>, or <code>sudo pacman -S wmctrl</code>). If the AppImage will not start, install FUSE 2 (<code>libfuse2</code> on Debian, Ubuntu, and Mint, <code>fuse-libs</code> on Fedora).</p>
+<h3>Running from source (developers)</h3>
+<p>Install Node.js 18 or newer, then run <code>npm install</code> and <code>npm start</code> in the <code>wrongfault</code> folder.</p>
+<h2>2. The workflow: Run, Select Window, Run</h2>
+<ol><li>Open Wrongfault. The status is <b>Idle</b>.</li><li>Click <b>Run</b>. The status becomes <b>Selecting Window</b> and the picker opens.</li>
+<li>Pick a running window from the list, or type a command under <b>Let Wrongfault launch it for you</b>.</li>
+<li>Click <b>Run</b> again. The status becomes <b>Running</b> and tracking begins.</li><li>Click <b>Stop</b> to end the session. Your log stays on screen until you clear it.</li></ol>
+<h2>3. How tracking works</h2>
+<p>An operating system does not let one program read another program's errors directly, so Wrongfault uses two methods.</p>
+<h3>Select Window</h3><p>Wrongfault finds the process that owns the window, then watches it. It reports when the process disappears (closed or crashed). It tails log files it can find: files the process has open (Linux), Unity <code>Player.log</code>, Godot <code>godot.log</code>, and any log path you type into the picker. Only lines written after you press Run are read.</p>
+<h3>Launch it for me</h3><p>Wrongfault starts your program, for example <code>python game.py</code>, and reads everything it prints (stdout and stderr). This gives the most complete errors and stack traces, plus the exit code or signal if it crashes.</p>
+<h3>Recognized formats</h3><table><tr><th>Python</th><td>Tracebacks, grouped into one entry</td></tr><tr><th>Node / JavaScript</th><td>Error and Uncaught lines with <code>at</code> stack frames</td></tr>
+<tr><th>Unity</th><td>Exceptions with stack frames in <code>Player.log</code></td></tr><tr><th>Godot</th><td><code>ERROR</code>, <code>WARNING</code>, <code>SCRIPT ERROR</code> with <code>at:</code> lines</td></tr>
+<tr><th>C, C++, C#</th><td>Compiler errors and warnings (<code>file.c:12:3: error:</code>), assertions, segfaults, SIGABRT, access violations, sanitizer reports, uncaught C# exceptions</td></tr></table>
+<p>Severity levels: <b>Fatal</b> (crash, exit with failure), <b>Error</b>, <b>Warning</b>, and <b>Info</b>. Click any entry to see its stack trace and source.</p>
+<h2>4. Shortcuts</h2><table><tr><th>Ctrl+Alt+Shift+R</th><td>Same as Run (opens the picker, then confirms)</td></tr><tr><th>Ctrl+Alt+Shift+S</th><td>Stop</td></tr><tr><th>Ctrl+Alt+Shift+W</th><td>Open or bring Wrongfault to the front</td></tr></table>
+<p>They work even while a game has focus, and you can change them in Settings.</p>
+<h2>5. Settings</h2><table><tr><th>Theme</th><td>Dark or Light.</td></tr><tr><th>Auto-clear logs on Run</th><td>Clears the feed when a new session starts.</td></tr><tr><th>Auto-scroll</th><td>Keeps the newest entry in view.</td></tr>
+<tr><th>Show severity</th><td>Hides entries below the level you choose. Hidden entries are still kept and saved.</td></tr><tr><th>Export format and folder</th><td>Used by Save log (JSON, CSV, or TXT). Leave the folder empty to be asked each time.</td></tr><tr><th>Shortcuts</th><td>Rebind the three global shortcuts.</td></tr></table>
+<p>Logs live only in the current session. Use <b>Save log</b> below the feed to keep them.</p>
+<h2>6. Troubleshooting</h2>
+<ul><li><b>The window list is empty on Linux.</b> Install wmctrl (<code>sudo apt install wmctrl</code>). On Wayland, only XWayland windows appear. Use Launch mode instead.</li>
+<li><b>Nothing is captured from a selected window.</b> The program may not write a log file. Add its log path in the picker, or use Launch mode.</li>
+<li><b>A shortcut does nothing.</b> Another app may own it. Change it in Settings.</li><li><b>Windows says the publisher is unknown.</b> That is expected for now. Click <b>More info</b>, then <b>Run anyway</b>.</li><li><b>Two copies are open and shortcuts do not work.</b> Only one Wrongfault can own the global shortcuts. Close the other copy.</li></ul>
+</main></body></html>
