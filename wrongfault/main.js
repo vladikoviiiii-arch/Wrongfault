@@ -4,15 +4,16 @@ const fs=require('fs'),path=require('path');
 const {execFile,spawn}=require('child_process');
 const {Tracker}=require('./tracker');
 const SETUP=process.argv.includes('--setup');
-const defaults={theme:'dark',autoClear:true,autoScroll:true,minSeverity:'Info',exportFormat:'json',exportDir:'',
+const defaults={wording:false,updateCheck:true,theme:'dark',autoClear:true,autoScroll:true,minSeverity:'Info',exportFormat:'json',exportDir:'',
  hotkeys:{run:'Ctrl+Alt+Shift+R',stop:'Ctrl+Alt+Shift+S',open:'Ctrl+Alt+Shift+W'}};
 let win,tracker,sfile;
 const load=()=>{try{return {...defaults,...JSON.parse(fs.readFileSync(sfile))}}catch{return {...defaults}}};
 const send=(c,...a)=>win&&!win.isDestroyed()&&win.webContents.send(c,...a);
-function keys(){globalShortcut.unregisterAll();const h=load().hotkeys;
- const reg=(k,f)=>{try{if(k)globalShortcut.register(k,f)}catch{}};
- reg(h.run,()=>send('hotkey','run'));reg(h.stop,()=>send('hotkey','stop'));
- reg(h.open,()=>{if(win.isMinimized())win.restore();win.show();win.focus()})}
+let failed=[];
+function keys(){globalShortcut.unregisterAll();failed=[];const h=load().hotkeys;
+ const reg=(n,k,f)=>{try{if(k&&!globalShortcut.register(k,f))failed.push(n+' ('+k+')')}catch{failed.push(n+' ('+k+')')}};
+ reg('Run',h.run,()=>send('hotkey','run'));reg('Stop',h.stop,()=>send('hotkey','stop'));
+ reg('Open',h.open,()=>{if(win.isMinimized())win.restore();win.show();win.focus()})}
 const procName=pid=>{try{return fs.readFileSync(`/proc/${pid}/comm`,'utf8').trim()}catch{return 'process'}};
 
 app.whenReady().then(()=>{
@@ -35,6 +36,16 @@ ipcMain.handle('windows:list',()=>new Promise(res=>{
  else execFile('wmctrl',['-lp'],(e,o)=>{
   if(e)return res({ok:false,error:'Window list needs wmctrl. Install it with: sudo apt install wmctrl. On Wayland only XWayland windows are listed.'});
   res({ok:true,list:o.split('\n').map(l=>l.match(/^\S+\s+\S+\s+(\d+)\s+\S+\s+(.*)$/)).filter(m=>m&&+m[1]>0).map(m=>({pid:+m[1],name:procName(+m[1]),title:m[2]}))})})}));
+ipcMain.handle('version',()=>app.getVersion());
+ipcMain.handle('hotkeys:failed',()=>failed);
+ipcMain.handle('open:url',(e,u)=>/^https:\/\/github\.com\//.test(u)&&shell.openExternal(u));
+ipcMain.handle('update:check',async()=>{try{
+ const r=await fetch('https://api.github.com/repos/vladikoviiiii-arch/Wrongfault/releases/latest',{headers:{'User-Agent':'Wrongfault','Accept':'application/vnd.github+json'}});
+ if(!r.ok)return null;const j=await r.json();
+ const n=x=>String(x).replace(/^v/,'').split('.').map(y=>parseInt(y)||0);
+ const a=n(j.tag_name),b=n(app.getVersion());let newer=false;
+ for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0)){newer=(a[i]||0)>(b[i]||0);break}}
+ return {newer,version:String(j.tag_name).replace(/^v/,''),notes:j.body||'',url:j.html_url}}catch{return null}});
 ipcMain.handle('track:start',(e,t)=>{tracker&&tracker.stop();tracker=new Tracker(t,x=>send('entry',x),()=>send('ended'));tracker.start()});
 ipcMain.handle('track:stop',()=>{tracker&&tracker.stop();tracker=null});
 ipcMain.handle('save',async(e,{content,ext})=>{const s=load(),name=`wrongfault-${Date.now()}.${ext}`;let f;

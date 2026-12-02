@@ -1,6 +1,6 @@
 {
   "name": "wrongfault",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Runtime bug and error tracker",
   "main": "main.js",
   "scripts": {

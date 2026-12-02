@@ -2,20 +2,63 @@ const fs=require('fs'),os=require('os'),path=require('path');
 const {spawn}=require('child_process');
 
 // Turns raw output lines into structured entries {sev,type,msg,detail[],src,time}
+const BASE=p=>String(p).split(/[\\/]/).pop();
+const SKIP=/node:internal|node_modules|java\.base|jdk\.internal|sun\.reflect|System\.|site-packages|[\\/]lib[\\/]python|<frozen|\/usr\/lib/;
+function locate(e){const L=[...e.detail,e.msg],c=[];let m;
+ for(const l of L){
+  if(m=l.match(/File "([^"]+)", line (\d+)/))c.push([m[1],m[2],l]);
+  else if(m=l.match(/\(([^()]+?):(\d+)(?::\d+)?\)\s*$/))c.push([m[1],m[2],l]);
+  else if(m=l.match(/^\s*at\s+(?:.*?\s)?((?:[A-Za-z]:)?[^\s():]+):(\d+)(?::\d+)?\s*$/))c.push([m[1],m[2],l]);
+  else if(m=l.match(/\sin\s+(.+?):line\s+(\d+)/))c.push([m[1],m[2],l]);
+  else if(m=l.match(/^((?:[A-Za-z]:)?[^\s:()]+\.\w+):(\d+)(?::\d+)?:/))c.push([m[1],m[2],l]);
+  else if(m=l.match(/^(.+?)\((\d+)(?:,\d+)?\):\s*(?:fatal )?error/))c.push([m[1],m[2],l]);
+  else if(m=l.match(/([\w./\\:-]+\.(?:lua|gd|cs|py|js|ts|cpp|cc|c|h|hpp|java|rs|go|rb|php)):(\d+)/))c.push([m[1],m[2],l]);
+ }
+ if(!c.length)return '';
+ const good=c.filter(x=>!SKIP.test(x[2])&&!SKIP.test(x[0]));
+ const py=/File "/.test(e.detail.join('\n'));
+ const p=py?(good.length?good[good.length-1]:c[c.length-1]):(good[0]||c[0]);
+ return BASE(p[0])+':'+p[1]}
+const WORDS=[['Syntax error',/SyntaxError|syntax error|expected ['‘;]|unexpected (token|symbol|end)|ParseError|IndentationError/i],
+ ['Undefined name',/NameError|ReferenceError|is not defined|attempt to call a nil|undeclared/i],
+ ['Null reference',/NullPointer|NullReference|null reference|nil value|Cannot read propert|of undefined|of null|NoneType/i],
+ ['Division by zero',/ZeroDivision|by zero|DivideByZero|SIGFPE/i],
+ ['Index out of range',/IndexError|IndexOutOfBounds|OutOfRange|out of range|out of bounds|ArrayIndex/i],
+ ['Missing key',/KeyError|NoSuchElement|key not found|KeyNotFound/i],
+ ['Wrong type',/TypeError|ClassCast|InvalidCast|attempt to (perform|compare|concatenate)|not a function|not callable/i],
+ ['Invalid value',/ValueError|IllegalArgument|NumberFormat|invalid (value|literal|argument)/i],
+ ['Missing module',/ModuleNotFound|ImportError|Cannot find module|ClassNotFound|NoClassDefFound|shared object|\bDLL\b/i],
+ ['Assertion failed',/Assertion|\bassert/i],
+ ['Out of memory',/MemoryError|OutOfMemory|bad_alloc|out of memory/i],
+ ['Stack overflow',/RecursionError|StackOverflow|call stack size|stack overflow/i],
+ ['File problem',/FileNotFound|IOException|ENOENT|EACCES|Permission denied|No such file|PermissionError/i],
+ ['Network problem',/ConnectionError|ECONNREFUSED|ECONNRESET|Socket|timed? ?out|ETIMEDOUT|UnknownHost|getaddrinfo/i],
+ ['Memory crash',/Segmentation|SIGSEGV|SIGBUS|Access violation|core dumped|stack smashing|AddressSanitizer/i]];
+function classify(e){const t=e.type+' '+e.msg;
+ if(e.src==='wrongfault')return /exited with|no longer running/.test(e.msg)&&e.sev==='Fatal'?'Program stopped':e.type;
+ for(const [n,r] of WORDS.slice(0,1))if(r.test(t))return n;
+ if(/^Compiler/.test(e.type))return 'Compile error';
+ for(const [n,r] of WORDS.slice(1))if(r.test(t))return n;
+ return e.sev==='Warning'?'Warning':e.sev==='Info'?e.type:'Other error'}
+const finish=e=>{e.loc=locate(e);e.wf=classify(e);return e};
 class Parser{
  constructor(emit,src){this.emit=emit;this.src=src;this.cur=null;this.t=null}
- flush(){if(this.cur){const {py,...e}=this.cur;this.emit({...e,src:this.src,time:Date.now()});this.cur=null}}
+ flush(){if(this.cur){const {py,...e}=this.cur;this.emit(finish({...e,src:this.src,time:Date.now()}));this.cur=null}}
  begin(sev,type,msg,first){this.flush();this.cur={sev,type,msg:msg.trim(),detail:first?[first]:[]};clearTimeout(this.t);this.t=setTimeout(()=>this.flush(),400)}
  line(l){l=l.replace(/\r$/,'');if(!l.trim())return;let m;const c=this.cur;
   if(c&&c.py){ // Python: indented lines belong to the traceback, the first flush-left line is the exception
    if(/^\s/.test(l)){c.detail.push(l);return}
    m=l.match(/^([\w.]+):?\s*(.*)$/);c.type=m?m[1]:'Exception';c.msg=m&&m[2]?m[2]:l;c.detail.push(l);this.flush();return}
   if(/^Traceback \(most recent call last\)/.test(l)){this.begin('Error','Python Traceback','Traceback',l);this.cur.py=true;return}
-  if(c&&(/^\s+(at |in |File )/.test(l)||/^(Caused by|\(Filename:)/.test(l)||/^\s*at:/.test(l)||/^\s+\^/.test(l))){c.detail.push(l);return}
+  if(c&&(/^\s+(at |in |File )/.test(l)||/^(Caused by|\(Filename:|stack traceback:)/.test(l)||/^\s*at:/.test(l)||/^\s+\^/.test(l)||/^\s*\.\.\. \d+ more/.test(l)||/^\s+(\[C\]|\S+\.lua):/.test(l))){c.detail.push(l);return}
+  if(/\b(0|no|zero|without)\s+(errors?|warnings?|failures?|exceptions?)\b|\b(errors?|warnings?|failures?):\s*0\b|\b0 failed\b/i.test(l))return;
+  if(m=l.match(/^(?:lua\d*:\s*)?(?:[^\s:]+[\\/])*[^\s:]+\.lua:(\d+):\s*(.*)$/))return this.begin('Error','Lua error',m[2],l);
   if(m=l.match(/^(?:SCRIPT )?(ERROR|WARNING):\s*(.*)$/))return this.begin(m[1]==='ERROR'?'Error':'Warning','Godot '+m[1],m[2]);
-  if(m=l.match(/^[^\s:]+:\d+(?::\d+)?:\s*(fatal error|error|warning):\s*(.*)$/))return this.begin(/warn/.test(m[1])?'Warning':m[1]==='fatal error'?'Fatal':'Error','Compiler '+m[1],m[2],l);
+  if(m=l.match(/^(?:[A-Za-z]:)?[^\s:]+:\d+(?::\d+)?:\s*(fatal error|error|warning):\s*(.*)$/))return this.begin(/warn/.test(m[1])?'Warning':m[1]==='fatal error'?'Fatal':'Error','Compiler '+m[1],m[2],l);
+  if(m=l.match(/^.+?\(\d+(?:,\d+)?\):\s*(fatal error|error|warning)\s+([A-Z]+\d+):\s*(.*)$/))return this.begin(/warn/.test(m[1])?'Warning':m[1]==='fatal error'?'Fatal':'Error','Compiler '+m[1],m[2]+': '+m[3],l);
   if(/Segmentation fault|SIGSEGV|SIGABRT|SIGFPE|SIGBUS|Access violation|AddressSanitizer|terminate called|core dumped|stack smashing/i.test(l))return this.begin('Fatal','Crash',l);
   if(/Assertion .* failed|\bassert(ion)? failed/i.test(l))return this.begin('Error','Assertion',l);
+  if(m=l.match(/^Exception in thread "[^"]*"\s+([\w$.]+)(?::\s*(.*))?$/))return this.begin('Error',m[1].split('.').pop(),m[2]||m[1],l);
   if(m=l.match(/^(?:Uncaught\s+)?([\w$.]*(?:Error|Exception))\b:?\s*(.*)$/))return this.begin('Error',m[1],m[2]||m[1],l);
   if(/\b(fatal|panic)\b/i.test(l))return this.begin('Fatal','Fatal',l);
   if(/\b(error|exception|failed)\b/i.test(l))return this.begin('Error','Error',l);
@@ -28,7 +71,7 @@ const lines=(ps)=>{let buf='';return d=>{buf+=d;const ls=buf.split('\n');buf=ls.
 class Tracker{
  constructor(t,emit,ended){this.t=t;this.dead=false;this.timers=[];this.files=new Set();
   this.emit=e=>{if(!this.dead)emit(e)};this.ended=()=>{if(!this.dead)ended()}}
- info(msg,sev='Info'){this.emit({sev,type:sev==='Info'?'Session':'Process',msg,detail:[],src:'wrongfault',time:Date.now()})}
+ info(msg,sev='Info'){this.emit(finish({sev,type:sev==='Info'?'Session':'Process',msg,detail:[],src:'wrongfault',time:Date.now()}))}
  start(){const t=this.t;
   if(t.kind==='launch'){ // Launch it for me: full stdout/stderr capture + exit status
    this.info('Launching: '+t.cmd);
@@ -52,4 +95,4 @@ class Tracker{
  stop(){this.dead=true;this.timers.forEach(clearInterval);
   if(this.proc&&!this.proc.killed){if(process.platform==='win32')spawn('taskkill',['/pid',String(this.proc.pid),'/t','/f']);else this.proc.kill()}}
 }
-module.exports={Tracker};
+module.exports={Tracker,Parser};
