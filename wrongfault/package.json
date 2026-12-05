@@ -1,6 +1,6 @@
 {
   "name": "wrongfault",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Runtime bug and error tracker",
   "main": "main.js",
   "scripts": {
@@ -12,7 +12,10 @@
     "electron": "^31.0.0",
     "electron-builder": "^25.0.0"
   },
-  "author": "Wrongfault",
+  "author": {
+    "name": "Wrongfault",
+    "email": "wrongfault@users.noreply.github.com"
+  },
   "build": {
     "appId": "com.wrongfault.app",
     "productName": "Wrongfault",
@@ -50,9 +53,15 @@
       "warningsAsErrors": false
     },
     "linux": {
-      "target": "AppImage",
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
       "category": "Development",
-      "artifactName": "Wrongfault.${ext}"
+      "artifactName": "Wrongfault.${ext}",
+      "maintainer": "Wrongfault <wrongfault@users.noreply.github.com>"
     }
-  }
+  },
+  "homepage": "https://github.com/vladikoviiiii-arch/Wrongfault"
 }

@@ -6,6 +6,8 @@ const {Tracker}=require('./tracker');
 const SETUP=process.argv.includes('--setup');
 const defaults={wording:false,updateCheck:true,theme:'dark',autoClear:true,autoScroll:true,minSeverity:'Info',exportFormat:'json',exportDir:'',
  hotkeys:{run:'Ctrl+Alt+Shift+R',stop:'Ctrl+Alt+Shift+S',open:'Ctrl+Alt+Shift+W'}};
+const gotLock=SETUP||app.requestSingleInstanceLock();if(!gotLock)app.quit();
+app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.show();win.focus()}});
 let win,tracker,sfile;
 const load=()=>{try{return {...defaults,...JSON.parse(fs.readFileSync(sfile))}}catch{return {...defaults}}};
 const send=(c,...a)=>win&&!win.isDestroyed()&&win.webContents.send(c,...a);
@@ -16,7 +18,7 @@ function keys(){globalShortcut.unregisterAll();failed=[];const h=load().hotkeys;
  reg('Open',h.open,()=>{if(win.isMinimized())win.restore();win.show();win.focus()})}
 const procName=pid=>{try{return fs.readFileSync(`/proc/${pid}/comm`,'utf8').trim()}catch{return 'process'}};
 
-app.whenReady().then(()=>{
+app.whenReady().then(()=>{if(!gotLock)return;
  sfile=path.join(app.getPath('userData'),'settings.json');
  win=new BrowserWindow({width:SETUP?720:1120,height:SETUP?540:760,resizable:!SETUP,autoHideMenuBar:true,
   backgroundColor:'#14181d',title:'Wrongfault',
@@ -48,9 +50,11 @@ ipcMain.handle('update:check',async()=>{try{
  return {newer,version:String(j.tag_name).replace(/^v/,''),notes:j.body||'',url:j.html_url}}catch{return null}});
 ipcMain.handle('track:start',(e,t)=>{tracker&&tracker.stop();tracker=new Tracker(t,x=>send('entry',x),()=>send('ended'));tracker.start()});
 ipcMain.handle('track:stop',()=>{tracker&&tracker.stop();tracker=null});
-ipcMain.handle('save',async(e,{content,ext})=>{const s=load(),name=`wrongfault-${Date.now()}.${ext}`;let f;
- if(s.exportDir)f=path.join(s.exportDir,name);else{const r=await dialog.showSaveDialog(win,{defaultPath:name});if(r.canceled)return null;f=r.filePath}
- fs.writeFileSync(f,content);return f});
+ipcMain.handle('save',async(e,{content,ext})=>{const s=load(),name=`wrongfault-${Date.now()}.${ext}`;
+ if(s.exportDir){try{fs.mkdirSync(s.exportDir,{recursive:true});const f=path.join(s.exportDir,name);fs.writeFileSync(f,content);return {path:f}}catch{}}
+ const r=await dialog.showSaveDialog(win,{defaultPath:name});if(r.canceled)return null;
+ try{fs.writeFileSync(r.filePath,content);return {path:r.filePath}}catch(err){return {error:err.message}}});
+ipcMain.handle('show:file',(e,p)=>shell.showItemInFolder(p));
 ipcMain.handle('handbook',()=>shell.openPath(app.isPackaged?path.join(process.resourcesPath,'readmewf.html'):path.join(__dirname,'readmewf.html')));
 ipcMain.handle('pick:dir',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory','createDirectory']});return r.canceled?null:r.filePaths[0]});
 
