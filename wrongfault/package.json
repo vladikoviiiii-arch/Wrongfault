@@ -61,6 +61,11 @@
       "category": "Development",
       "artifactName": "Wrongfault.${ext}",
       "maintainer": "Wrongfault <wrongfault@users.noreply.github.com>"
+    },
+    "rpm": {
+      "fpm": [
+        "--rpm-rpmbuild-define=_build_id_links none"
+      ]
     }
   },
   "homepage": "https://github.com/vladikoviiiii-arch/Wrongfault"
